@@ -79,13 +79,9 @@ class TestOAuthMode:
         assert body["client_id"] == "test-client-id"
         assert body["audience"] == "doppel-external"
         # Attribution rides on the mint too.
-        assert (
-            mint.headers["x-doppel-client"] == f"splunk-soar/{app_module.APP_VERSION}"
-        )
+        assert mint.headers["x-doppel-client"] == f"splunk-soar/{app_module.APP_VERSION}"
 
-    def test_token_cached_across_requests(
-        self, oauth_asset, token_endpoint, doppel_api
-    ):
+    def test_token_cached_across_requests(self, oauth_asset, token_endpoint, doppel_api):
         _make_request(oauth_asset, "GET", "/alerts")
         _make_request(oauth_asset, "GET", "/alerts")
         _make_request(oauth_asset, "GET", "/alert", params={"id": "TST-1"})
@@ -104,9 +100,7 @@ class TestOAuthMode:
         assert token_endpoint.mint_count == 2
         assert doppel_api.calls[1]["headers"]["Authorization"] == "Bearer token-2"
 
-    def test_401_reminted_once_then_succeeds(
-        self, oauth_asset, token_endpoint, doppel_api
-    ):
+    def test_401_reminted_once_then_succeeds(self, oauth_asset, token_endpoint, doppel_api):
         doppel_api.queue(401, {"message": "unauthorized"})
         doppel_api.queue(200, {"alerts": []})
 
@@ -126,9 +120,7 @@ class TestOAuthMode:
         assert status == 401
         assert token_endpoint.mint_count == 2  # exactly one re-mint retry
 
-    def test_oauth_preferred_when_both_modes_configured(
-        self, token_endpoint, doppel_api
-    ):
+    def test_oauth_preferred_when_both_modes_configured(self, token_endpoint, doppel_api):
         asset = Asset(
             doppel_api_key="legacy-key",  # pragma: allowlist secret
             client_id="test-client-id",
@@ -170,12 +162,8 @@ class TestAttributionConstants:
         assert expected == app_module.APP_VERSION
 
     def test_header_format(self):
-        assert app_module.ATTRIBUTION_HEADERS["x-doppel-client"].startswith(
-            "splunk-soar/"
-        )
-        assert app_module.ATTRIBUTION_HEADERS["User-Agent"].startswith(
-            "doppel-splunk-soar/"
-        )
+        assert app_module.ATTRIBUTION_HEADERS["x-doppel-client"].startswith("splunk-soar/")
+        assert app_module.ATTRIBUTION_HEADERS["User-Agent"].startswith("doppel-splunk-soar/")
 
 
 class _FakeSoarClient:
@@ -201,9 +189,9 @@ class TestConnectivityProbe:
         params = doppel_api.calls[0]["params"]
         assert params["page_size"] == 1
 
-        since = datetime.strptime(
-            params["last_activity_timestamp"], "%Y-%m-%dT%H:%M:%S"
-        ).replace(tzinfo=ZoneInfo("UTC"))
+        since = datetime.strptime(params["last_activity_timestamp"], "%Y-%m-%dT%H:%M:%S").replace(
+            tzinfo=ZoneInfo("UTC")
+        )
         now = datetime.now(ZoneInfo("UTC"))
         assert timedelta(hours=23) < now - since < timedelta(hours=25)
 

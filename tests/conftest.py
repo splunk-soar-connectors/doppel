@@ -115,9 +115,7 @@ class FakeDoppelApi:
 
     def request(self, method: str, url: str, **kwargs) -> "FakeHttpResponse":
         self.calls.append({"method": method, "url": url, **kwargs})
-        status, body = (
-            self.responses.pop(0) if self.responses else (200, {"alerts": []})
-        )
+        status, body = self.responses.pop(0) if self.responses else (200, {"alerts": []})
         return FakeHttpResponse(status, body)
 
 

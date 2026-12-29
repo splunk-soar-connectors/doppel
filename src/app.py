@@ -131,9 +131,7 @@ class GetAllAlertsParams(Params):
     last_activity_timestamp: str = Param(description="ISO timestamp", required=False)
     tags: str = Param(description="Comma-separated tags", required=False)
     page: int = Param(description="Page number (0-based)", required=False, default=0)
-    page_size: int = Param(
-        description="Number of alerts per page", required=False, default=100
-    )
+    page_size: int = Param(description="Number of alerts per page", required=False, default=100)
 
 
 class UpdateAlertParams(Params):
@@ -430,9 +428,7 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
     # Bound the probe to a narrow activity window so it stays a cheap,
     # tenant-size-independent check: unfiltered queries can be rejected by
     # the API's result-window guard for orgs with very large alert volumes.
-    since_ts = (datetime.now(ZoneInfo("UTC")) - timedelta(days=1)).strftime(
-        "%Y-%m-%dT%H:%M:%S"
-    )
+    since_ts = (datetime.now(ZoneInfo("UTC")) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
     ok, _status_code, _data, error = _make_request(
         asset,
         "GET",
@@ -456,9 +452,7 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
     action_type="generic",
     read_only=False,
 )
-def create_alert(
-    params: CreateAlertParams, asset: Asset, soar: SOARClient
-) -> CreateAlertOutput:
+def create_alert(params: CreateAlertParams, asset: Asset, soar: SOARClient) -> CreateAlertOutput:
     logger.info("create_alert started")
     payload = {"entity": params.entity}
     if params.brand:
@@ -482,20 +476,14 @@ def create_alert(
 def get_alert(params: GetAlertParams, asset: Asset, soar: SOARClient) -> GetAlertOutput:
     logger.info("get_alert started")
     if (params.id and params.entity) or not (params.id or params.entity):
-        raise ActionFailure(
-            "Invalid parameters: Provide exactly one of 'id' or 'entity'"
-        )
+        raise ActionFailure("Invalid parameters: Provide exactly one of 'id' or 'entity'")
 
     query_params = params.model_dump(exclude_none=True)
-    ok, status_code, data, error = _make_request(
-        asset, "GET", "/alert", params=query_params
-    )
+    ok, status_code, data, error = _make_request(asset, "GET", "/alert", params=query_params)
 
     if not ok or not data:
         identifier = params.id or params.entity
-        raise ActionFailure(
-            f"No alert found for {identifier}. HTTP {status_code}: {error}"
-        )
+        raise ActionFailure(f"No alert found for {identifier}. HTTP {status_code}: {error}")
 
     alert_data = data[0] if isinstance(data, list) and len(data) > 0 else data
     logger.info(f"Alert found: {alert_data.get('id')}")
@@ -514,9 +502,7 @@ def get_all_alerts(
     logger.info("get_all_alerts started")
     query_params = params.model_dump(exclude_none=True)
 
-    ok, status_code, data, error = _make_request(
-        asset, "GET", "/alerts", params=query_params
-    )
+    ok, status_code, data, error = _make_request(asset, "GET", "/alerts", params=query_params)
     if not ok:
         raise ActionFailure(f"Failed to fetch alerts. HTTP {status_code}: {error}")
 
@@ -531,14 +517,10 @@ def get_all_alerts(
     action_type="generic",
     read_only=False,
 )
-def update_alert(
-    params: UpdateAlertParams, asset: Asset, soar: SOARClient
-) -> UpdateAlertOutput:
+def update_alert(params: UpdateAlertParams, asset: Asset, soar: SOARClient) -> UpdateAlertOutput:
     logger.info("update_alert started")
     if (params.id and params.entity) or not (params.id or params.entity):
-        raise ActionFailure(
-            "Invalid parameters: Provide exactly one of 'id' or 'entity'"
-        )
+        raise ActionFailure("Invalid parameters: Provide exactly one of 'id' or 'entity'")
 
     query_params = {"id": params.id} if params.id else {"entity": params.entity}
     payload = params.model_dump(exclude={"id", "entity"}, exclude_none=True)
@@ -562,9 +544,7 @@ def update_alert(
 def get_existing_container(soar: SOARClient, sdi: str) -> dict | None:
     try:
         encoded_sdi = quote(sdi, safe="")
-        response = soar.get(
-            f'rest/container?_filter_source_data_identifier="{encoded_sdi}"'
-        )
+        response = soar.get(f'rest/container?_filter_source_data_identifier="{encoded_sdi}"')
         data = response.json()
         containers = data.get("data", [])
         return containers[0] if containers else None
@@ -576,9 +556,7 @@ def get_existing_container(soar: SOARClient, sdi: str) -> dict | None:
 def update_container(soar: SOARClient, container_id: int, container: Container) -> bool:
     update_payload = {
         "name": container.name,
-        "severity": container.severity.lower()
-        if isinstance(container.severity, str)
-        else "medium",
+        "severity": container.severity.lower() if isinstance(container.severity, str) else "medium",
         "description": container.description,
         "label": container.label,
         "run_automation": container.run_automation,
@@ -633,9 +611,7 @@ def _alert_to_output(alert_data: dict) -> dict:
     )
 
     # Handle both possible keys for last activity
-    last_activity = alert_data.get("last_activity_timestamp") or alert_data.get(
-        "last_activity"
-    )
+    last_activity = alert_data.get("last_activity_timestamp") or alert_data.get("last_activity")
 
     return {
         "id": alert_data.get("id"),
@@ -664,9 +640,7 @@ def _alert_to_output(alert_data: dict) -> dict:
 # 9. ON POLL
 # ========================================
 @app.on_poll()
-def on_poll(
-    params: OnPollParams, asset: Asset, soar: SOARClient
-) -> Iterator[Container | Artifact]:
+def on_poll(params: OnPollParams, asset: Asset, soar: SOARClient) -> Iterator[Container | Artifact]:
     logger.info("DOPPEL POLLING STARTED")
 
     is_manual = params.is_manual_poll()
@@ -686,17 +660,13 @@ def on_poll(
         # Scheduled poll: use saved last_poll_time or fallback to historical on first run
         last_poll_time = state.get("last_poll_time")
         if not last_poll_time:
-            start_ts = (
-                now_utc - timedelta(days=asset.historical_polling_days)
-            ).strftime("%Y-%m-%dT%H:%M:%S")
-            logger.info(
-                f"Scheduled Poll (first run): Fetching historical data since {start_ts}"
+            start_ts = (now_utc - timedelta(days=asset.historical_polling_days)).strftime(
+                "%Y-%m-%dT%H:%M:%S"
             )
+            logger.info(f"Scheduled Poll (first run): Fetching historical data since {start_ts}")
         else:
             start_ts = last_poll_time
-            logger.info(
-                f"Scheduled Poll: Fetching alerts with activity since {start_ts}"
-            )
+            logger.info(f"Scheduled Poll: Fetching alerts with activity since {start_ts}")
 
     base_params = {"last_activity_timestamp": start_ts, "page_size": 100}
 
@@ -756,9 +726,7 @@ def on_poll(
                     container_id = container.container_id
                 except Exception as e:
                     containers_failed += 1
-                    logger.error(
-                        f"Failed to create container for alert {alert_id}: {e}"
-                    )
+                    logger.error(f"Failed to create container for alert {alert_id}: {e}")
                     continue
 
             if not container_id:
@@ -791,10 +759,7 @@ def on_poll(
                 cef["alert_summary"] = summary
 
             entity_sanitized = (
-                entity.replace("://", "_")
-                .replace("/", "_")
-                .replace(":", "_")
-                .replace(" ", "_")
+                entity.replace("://", "_").replace("/", "_").replace(":", "_").replace(" ", "_")
             )
             main_artifact_sdi = f"{alert_id}-{entity_sanitized}"
 
@@ -809,9 +774,7 @@ def on_poll(
                 container_id=container_id,
             )
 
-            existing_artifact = get_existing_artifact(
-                soar, main_artifact_sdi, container_id
-            )
+            existing_artifact = get_existing_artifact(soar, main_artifact_sdi, container_id)
             if existing_artifact:
                 if update_artifact(soar, existing_artifact["id"], artifact):
                     artifacts_updated += 1
@@ -834,10 +797,7 @@ def on_poll(
                     .replace(" ", "_")
                 )
                 audit_type = (
-                    log.get("type", "unknown")
-                    .replace(" ", "_")
-                    .replace(":", "_")
-                    .replace("/", "_")
+                    log.get("type", "unknown").replace(" ", "_").replace(":", "_").replace("/", "_")
                 )
                 audit_sdi = f"{alert_id}-{audit_timestamp}-{audit_type}"
 
@@ -894,9 +854,7 @@ def on_poll(
 
     if not is_manual:
         state["last_poll_time"] = now_utc.strftime("%Y-%m-%dT%H:%M:%S")
-        logger.info(
-            f"Saved last_poll_time = {state['last_poll_time']} for next scheduled run."
-        )
+        logger.info(f"Saved last_poll_time = {state['last_poll_time']} for next scheduled run.")
 
 
 # ========================================
