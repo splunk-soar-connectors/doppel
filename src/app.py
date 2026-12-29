@@ -14,31 +14,29 @@
 
 
 # src/app.py
+import json
 import time
-import tomllib
 from collections.abc import Iterator
 from contextlib import suppress
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
+
 import httpx
 import requests
-import json
-from urllib.parse import quote
-
-
+import tomllib
 from soar_sdk.abstract import SOARClient
-from soar_sdk.app import App
-from soar_sdk.params import Params, Param, OnPollParams
 from soar_sdk.action_results import ActionOutput, OutputField
-from soar_sdk.asset import BaseAsset, AssetField
+from soar_sdk.app import App
+from soar_sdk.asset import AssetField, BaseAsset
 from soar_sdk.auth.client import OAuthClientError, SOARAssetOAuthClient
 from soar_sdk.auth.models import OAuthConfig, OAuthGrantType
 from soar_sdk.exceptions import ActionFailure
 from soar_sdk.logging import getLogger
-from soar_sdk.models.container import Container
 from soar_sdk.models.artifact import Artifact
-
+from soar_sdk.models.container import Container
+from soar_sdk.params import OnPollParams, Param, Params
 
 logger = getLogger()
 

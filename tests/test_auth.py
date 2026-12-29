@@ -15,10 +15,11 @@
 """Auth-mode resolution, OAuth token lifecycle, and attribution headers."""
 
 import time
-import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+import tomllib
 
 import src.app as app_module
 from src.app import Asset, _make_request, test_connectivity
